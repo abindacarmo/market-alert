@@ -56,8 +56,8 @@ fun StoreMap(
                 ctx,
                 ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
             )
-            // OSM requires a custom User-Agent identifying the app, avoiding com.example default
-            Configuration.getInstance().userAgentValue = "MarketAlertApp/1.0 (Android; contact@marketalert.local)"
+            // OSM requires a custom User-Agent with app name, version, repo URL, and contact email
+            Configuration.getInstance().userAgentValue = "MarketAlert/1.0 (https://github.com/abindacarmo/market-alert; contact@marketalert.app)"
 
             MapView(ctx).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
