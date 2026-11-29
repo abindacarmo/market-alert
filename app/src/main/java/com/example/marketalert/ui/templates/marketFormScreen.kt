@@ -1,7 +1,9 @@
 package com.example.marketalert.ui.templates
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,13 +19,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.marketalert.ShoppingViewModel
+import com.example.marketalert.ui.components.StoreMap
+import com.example.marketalert.util.LocationHelper
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +38,35 @@ fun MarketFormScreen(
 ) {
     var storeName by remember { mutableStateOf("") }
     var radius by remember { mutableFloatStateOf(150f) }
+
+    // Coordinates chosen on the map (0.0 = no pin placed yet)
+    var selectedLat by remember { mutableDoubleStateOf(0.0) }
+    var selectedLng by remember { mutableDoubleStateOf(0.0) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val locationHelper = remember { LocationHelper(context) }
+
+    // Permission result → fetch the device's last known location
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            scope.launch {
+                val location = locationHelper.getCurrentLocation()
+                if (location != null) {
+                    selectedLat = location.latitude
+                    selectedLng = location.longitude
+                    statusMessage = null
+                } else {
+                    statusMessage = "Location unavailable. Tap the map to place a pin."
+                }
+            }
+        } else {
+            statusMessage = "Location permission denied. Tap the map to place a pin."
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -64,9 +98,15 @@ fun MarketFormScreen(
         bottomBar = {
             Button(
                 onClick = {
-                    if (storeName.isNotBlank()) {
-                        viewModel.addStore(storeName.trim(), 0.0, 0.0, radius)
-                        onBackClick()
+                    when {
+                        storeName.isBlank() ->
+                            statusMessage = "Please enter a store name."
+                        selectedLat == 0.0 && selectedLng == 0.0 ->
+                            statusMessage = "Please place a pin on the map first."
+                        else -> {
+                            viewModel.addStore(storeName.trim(), selectedLat, selectedLng, radius)
+                            onBackClick()
+                        }
                     }
                 },
                 modifier = Modifier
@@ -159,10 +199,10 @@ fun MarketFormScreen(
                 )
             }
 
-            // Section: Set Location Map Box
+            // Section: Interactive map
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Set Location",
+                    text = "Set Location *",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
@@ -172,30 +212,25 @@ fun MarketFormScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(240.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF2F2F2))
                         .border(1.dp, Color.Black, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Center Location pin indicator
-                    Surface(
-                        modifier = Modifier.size(44.dp),
-                        shape = CircleShape,
-                        color = Color.Black
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.LocationOn,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
+                    StoreMap(
+                        latitude = selectedLat,
+                        longitude = selectedLng,
+                        onLocationSelected = { lat, lng ->
+                            selectedLat = lat
+                            selectedLng = lng
+                            statusMessage = null
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
 
                     // Button Overlay "Use My Current Location"
                     Button(
-                        onClick = { /* Action */ },
+                        onClick = {
+                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 16.dp)
@@ -223,6 +258,30 @@ fun MarketFormScreen(
                             )
                         }
                     }
+                }
+
+                // Selected coordinates shown as confirmation
+                val coordinateText = String.format(Locale.US, "%.6f, %.6f", selectedLat, selectedLng)
+                if (selectedLat != 0.0 || selectedLng != 0.0) {
+                    Text(
+                        text = "Selected: $coordinateText",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = Color.Black,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
+                } else {
+                    Text(
+                        text = "Tap the map to place a pin",
+                        style = MaterialTheme.typography.bodySmall.copy(color = Color.Gray)
+                    )
+                }
+
+                statusMessage?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFB00020))
+                    )
                 }
             }
 
@@ -304,4 +363,3 @@ fun MarketFormScreen(
         }
     }
 }
-

@@ -3,6 +3,7 @@ package com.example.marketalert.ui.components
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -30,6 +31,7 @@ fun StoreMap(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapViewHolder = remember { arrayOfNulls<MapView>(1) }
+    val lastCenter = remember { mutableStateOf(Pair(0.0, 0.0)) }
 
     DisposableEffect(Unit) {
         val lifecycle = lifecycleOwner.lifecycle
@@ -90,6 +92,10 @@ fun StoreMap(
         update = { view ->
             if (latitude != 0.0 && longitude != 0.0) {
                 (view.tag as? Marker)?.position = GeoPoint(latitude, longitude)
+                if (lastCenter.value.first != latitude || lastCenter.value.second != longitude) {
+                    view.controller.setCenter(GeoPoint(latitude, longitude))
+                    lastCenter.value = Pair(latitude, longitude)
+                }
                 view.invalidate()
             }
         },
