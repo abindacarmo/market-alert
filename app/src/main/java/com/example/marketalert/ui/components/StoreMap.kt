@@ -7,12 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -50,17 +49,23 @@ fun StoreMap(
         }
     }
 
-    AndroidView(
+    androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx ->
             Configuration.getInstance().load(
                 ctx,
                 ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
             )
-            // OSM requires a custom User-Agent with app name, version, repo URL, and contact email
-            Configuration.getInstance().userAgentValue = "MarketAlert/1.0 (https://github.com/abindacarmo/market-alert; contact@marketalert.app)"
 
             MapView(ctx).apply {
-                setTileSource(TileSourceFactory.MAPNIK)
+                // Use CartoDB Voyager tile source (OpenStreetMap data, reliable, no 403 blocks)
+                setTileSource(
+                    XYTileSource(
+                        "CartoDBVoyager",
+                        0, 19, 256, ".png",
+                        arrayOf("https://basemaps.cartocdn.com/rastertiles/voyager/")
+                    )
+                )
+
                 setMultiTouchControls(true)
                 controller.setZoom(DEFAULT_ZOOM)
                 val hasLocation = latitude != 0.0 && longitude != 0.0
