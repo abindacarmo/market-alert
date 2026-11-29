@@ -11,7 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -51,20 +51,17 @@ fun StoreMap(
 
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx ->
+            // Set User-Agent BEFORE loading preferences to prevent overwriting
+            Configuration.getInstance().userAgentValue =
+                "MarketAlert/1.0 (https://github.com/abindacarmo/market-alert; contact@marketalert.app)"
             Configuration.getInstance().load(
                 ctx,
                 ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
             )
 
             MapView(ctx).apply {
-                // Use Wikimedia Maps tile source (OpenStreetMap data, free, no API key required)
-                setTileSource(
-                    XYTileSource(
-                        "Wikimedia",
-                        1, 19, 256, ".png",
-                        arrayOf("https://maps.wikimedia.org/osm-intl/")
-                    )
-                )
+                // Use standard Mapnik tile source with compliant User-Agent
+                setTileSource(TileSourceFactory.MAPNIK)
 
                 setMultiTouchControls(true)
                 controller.setZoom(DEFAULT_ZOOM)
