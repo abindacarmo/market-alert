@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-    // alias(libs.plugins.google.services) // Dinonaktifkan sementara karena fokus UI
+    // alias(libs.plugins.google.services) // Temporarily disabled to focus on UI
 }
 
 android {
@@ -57,7 +57,10 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
-    // Firebase (Dinonaktifkan sementara agar build sukses tanpa google-services.json)
+    implementation(libs.osmdroid)
+    implementation(libs.play.services.location)
+
+    // Firebase (temporarily disabled so the build succeeds without google-services.json)
     // implementation(platform(libs.firebase.bom))
     // implementation(libs.firebase.firestore)
     // implementation(libs.firebase.analytics)
