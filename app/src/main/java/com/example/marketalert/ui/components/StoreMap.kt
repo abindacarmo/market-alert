@@ -57,12 +57,12 @@ fun StoreMap(
             )
 
             MapView(ctx).apply {
-                // Use CartoDB Voyager tile source (OpenStreetMap data, reliable, no 403 blocks)
+                // Use Wikimedia Maps tile source (OpenStreetMap data, free, no API key required)
                 setTileSource(
                     XYTileSource(
-                        "CartoDBVoyager",
-                        0, 19, 256, ".png",
-                        arrayOf("https://basemaps.cartocdn.com/rastertiles/voyager/")
+                        "Wikimedia",
+                        1, 19, 256, ".png",
+                        arrayOf("https://maps.wikimedia.org/osm-intl/")
                     )
                 )
 
