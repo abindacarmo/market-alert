@@ -2,7 +2,7 @@
 
 Market Alert is an Android shopping-reminder app built around **geofencing**: the user adds stores and shopping lists, and the app fires a notification when the user gets close to a store.
 
-Current status: **UI MVP + CRUD (Room) is complete.** Geofencing, notifications, and maps are not implemented yet.
+Current status: **UI MVP + CRUD (Room) + interactive store map are complete.** Geofencing and notifications are not implemented yet.
 
 ---
 
@@ -15,8 +15,10 @@ Current status: **UI MVP + CRUD (Room) is complete.** Geofencing, notifications,
 | Navigation | Navigation-Compose 2.8.5 |
 | Persistence | Room 2.6.1 (via KSP 2.0.21-1.0.28) |
 | Architecture | MVVM (ViewModel + StateFlow), manual factory — **no DI framework** |
+| Maps | OSM / osmdroid 6.1.20 (no API key required) |
+| Location | Google Play Services Location 21.3.0 (`FusedLocationProviderClient`) |
 | Build | AGP 8.7.3, single module `:app`, compileSdk 35, minSdk 26 |
-| Planned (disabled) | Firebase (plugin commented out), FusedLocationProvider, Geofencing API |
+| Planned (disabled) | Firebase (plugin commented out), Geofencing API, notifications |
 
 ---
 
@@ -47,6 +49,8 @@ Key principles:
 app/src/main/java/com/example/marketalert/
 ├── MainActivity.kt              # Entry point: creates DB + ViewModel, sets content
 ├── ShoppingViewModel.kt         # Single ViewModel (all CRUD operations)
+├── util/
+│   └── LocationHelper.kt        # FusedLocationProvider wrapper (device location)
 ├── data/                        # Persistence layer (Room)
 │   ├── Store.kt                 # @Entity stores
 │   ├── ShoppingItem.kt          # @Entity shopping_items (FK → stores, CASCADE)
@@ -63,6 +67,8 @@ app/src/main/java/com/example/marketalert/
     │   ├── marketFormScreen.kt
     │   ├── detailListScreen.kt
     │   └── formaddShoppingScreen.kt
+    ├── components/
+    │   └── StoreMap.kt          # Interactive OSM map + tap-to-place pin
     └── theme/                   # Color.kt, Theme.kt, Type.kt (default template)
 ```
 
@@ -105,7 +111,7 @@ stores 1 ──────< shopping_items
 |---|---|---|
 | id | Int, autoGenerate PK | |
 | name | String | |
-| latitude / longitude | Double | Placeholder 0.0 (issue #5) |
+| latitude / longitude | Double | Picked on the interactive map or from device location |
 | radius | Float | Meters, geofence radius |
 | createdAt | Long | default `System.currentTimeMillis()`, ordered DESC |
 
@@ -151,7 +157,7 @@ Seed data: `init` inserts 3 demo stores only when the `stores` table is empty (d
 
 1. **Dashboard** — home card, + buttons (add store/item), Market button, store list from Room → tap opens Detail (`storeId`).
 2. **MarketList** — store list with per-store remaining unbought count (`countRemaining`), FAB → add-store form.
-3. **MarketForm** — add-store form: name, radius slider (50–500 m), placeholder map & location button are **not functional yet** (lat/lng still 0.0) → see issue #5.
+3. **MarketForm** — add-store form: name, interactive OSM map (tap to place a pin), "Use My Current Location" button via `FusedLocationProviderClient` with runtime permission handling, chosen coordinates shown for confirmation, radius slider (50–500 m). Save is blocked until a pin is placed.
 4. **DetailItemScreen** — item list for one store, progress card (bought/total), tapping a row calls `toggleBought` (persisted). Route: `detail_list/{storeId}`.
 5. **FormAddShoppingScreen** — **batch add** flow: type an item → "Add Item" pushes it to an in-memory list (removable per row) → pick a store from the dropdown → "Save N Items" writes all items to Room at once.
 
@@ -173,9 +179,9 @@ The first build can be slow; use `timeout 300` when running from a script.
 
 ## Roadmap / Not Implemented Yet
 
-- [ ] **Issue #5**: interactive map & real location picker in MarketForm (replace lat/lng 0.0)
-- [ ] `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` permissions (manifest is still empty)
-- [ ] Geofencing API + BroadcastReceiver + notifications (course material)
+- [x] **Issue #5**: interactive map & real location picker in MarketForm (lat/lng are no longer placeholders)
+- [x] `INTERNET` + `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` permissions & `network_security_config.xml`
+- [ ] Geofencing API + BroadcastReceiver + notifications (course material) — needs `POST_NOTIFICATIONS` & `ACCESS_BACKGROUND_LOCATION`
 - [ ] Firebase (`google-services` plugin commented out; requires `google-services.json`)
 - [ ] Repository layer + Hilt (once the MVP grows)
 - [ ] Room migrations (once the schema changes)
