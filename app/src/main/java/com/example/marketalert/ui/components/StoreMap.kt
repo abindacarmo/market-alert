@@ -1,0 +1,98 @@
+package com.example.marketalert.ui.components
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
+import org.osmdroid.views.overlay.Marker
+
+private const val DEFAULT_ZOOM = 15.0
+private const val DEFAULT_LATITUDE = -6.2088
+private const val DEFAULT_LONGITUDE = 106.8456
+
+@Composable
+fun StoreMap(
+    latitude: Double,
+    longitude: Double,
+    onLocationSelected: (Double, Double) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val mapViewHolder = remember { arrayOfNulls<MapView>(1) }
+
+    DisposableEffect(Unit) {
+        val lifecycle = lifecycleOwner.lifecycle
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapViewHolder[0]?.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapViewHolder[0]?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            mapViewHolder[0]?.onDetach()
+            mapViewHolder[0] = null
+        }
+    }
+
+    AndroidView(
+        factory = { ctx ->
+            Configuration.getInstance().load(
+                ctx,
+                ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
+            )
+            Configuration.getInstance().userAgentValue = ctx.packageName
+
+            MapView(ctx).apply {
+                setTileSource(TileSourceFactory.MAPNIK)
+                setMultiTouchControls(true)
+                controller.setZoom(DEFAULT_ZOOM)
+                val hasLocation = latitude != 0.0 && longitude != 0.0
+                controller.setCenter(
+                    GeoPoint(
+                        if (hasLocation) latitude else DEFAULT_LATITUDE,
+                        if (hasLocation) longitude else DEFAULT_LONGITUDE
+                    )
+                )
+
+                val pin = Marker(this).apply {
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                    if (hasLocation) position = GeoPoint(latitude, longitude)
+                }
+                tag = pin
+                overlays.add(pin)
+
+                overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+                    override fun singleTapConfirmedHelper(point: GeoPoint?): Boolean {
+                        point?.let { onLocationSelected(it.latitude, it.longitude) }
+                        return true
+                    }
+
+                    override fun longPressHelper(point: GeoPoint?): Boolean = false
+                }))
+
+                mapViewHolder[0] = this
+            }
+        },
+        update = { view ->
+            if (latitude != 0.0 && longitude != 0.0) {
+                (view.tag as? Marker)?.position = GeoPoint(latitude, longitude)
+                view.invalidate()
+            }
+        },
+        modifier = modifier
+    )
+}
