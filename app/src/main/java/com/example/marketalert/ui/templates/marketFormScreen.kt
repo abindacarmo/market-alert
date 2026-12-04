@@ -19,6 +19,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -212,7 +214,9 @@ fun MarketFormScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(240.dp)
-                        .border(1.dp, Color.Black, RoundedCornerShape(16.dp)),
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(1.dp, Color.Black, RoundedCornerShape(16.dp))
+                        .clipToBounds(),
                     contentAlignment = Alignment.Center
                 ) {
                     StoreMap(
@@ -223,7 +227,9 @@ fun MarketFormScreen(
                             selectedLng = lng
                             statusMessage = null
                         },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp)
                     )
 
                     // Button Overlay "Use My Current Location"

@@ -11,7 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -58,10 +58,19 @@ fun StoreMap(
                 ctx,
                 ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
             )
+            // Re-apply after load() in case cached preferences overwrote it
+            Configuration.getInstance().userAgentValue =
+                "MarketAlert/1.0 (https://github.com/abindacarmo/market-alert; contact@marketalert.app)"
 
             MapView(ctx).apply {
-                // Use standard Mapnik tile source with compliant User-Agent
-                setTileSource(TileSourceFactory.MAPNIK)
+                // OpenTopoMap does not block emulator/cloud requests (unlike tile.openstreetmap.org)
+                setTileSource(
+                    XYTileSource(
+                        "OpenTopoMap",
+                        0, 17, 256, ".png",
+                        arrayOf("https://a.tile.opentopomap.org/")
+                    )
+                )
 
                 setMultiTouchControls(true)
                 controller.setZoom(DEFAULT_ZOOM)
