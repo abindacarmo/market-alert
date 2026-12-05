@@ -2,7 +2,7 @@
 
 Market Alert is an Android shopping-reminder app built around **geofencing**: the user adds stores and shopping lists, and the app fires a notification when the user gets close to a store.
 
-Current status: **UI MVP + CRUD (Room) + interactive store map are complete.** Geofencing and notifications are not implemented yet.
+Current status: **UI MVP + CRUD (Room) + interactive store map + geofencing notifications are complete.**
 
 ---
 
@@ -49,6 +49,10 @@ Key principles:
 app/src/main/java/com/example/marketalert/
 ├── MainActivity.kt              # Entry point: creates DB + ViewModel, sets content
 ├── ShoppingViewModel.kt         # Single ViewModel (all CRUD operations)
+├── service/                     # Geofencing & notifications
+│   ├── GeofenceManager.kt       # Registers/removes geofences from the store list
+│   ├── GeofenceBroadcastReceiver.kt  # Handles ENTER transitions → notifications
+│   └── NotificationHelper.kt    # Notification channel + reminder builder
 ├── util/
 │   └── LocationHelper.kt        # FusedLocationProvider wrapper (device location)
 ├── data/                        # Persistence layer (Room)
@@ -181,7 +185,7 @@ The first build can be slow; use `timeout 300` when running from a script.
 
 - [x] **Issue #5**: interactive map & real location picker in MarketForm (lat/lng are no longer placeholders)
 - [x] `INTERNET` + `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` permissions & `network_security_config.xml`
-- [ ] Geofencing API + BroadcastReceiver + notifications (course material) — needs `POST_NOTIFICATIONS` & `ACCESS_BACKGROUND_LOCATION`
+- [x] Geofencing API + BroadcastReceiver + notifications (`service/` package) — needs `POST_NOTIFICATIONS` & `ACCESS_BACKGROUND_LOCATION`
 - [ ] Firebase (`google-services` plugin commented out; requires `google-services.json`)
 - [ ] Repository layer + Hilt (once the MVP grows)
 - [ ] Room migrations (once the schema changes)
