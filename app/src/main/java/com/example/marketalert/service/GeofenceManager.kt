@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.marketalert.data.Store
 import com.google.android.gms.location.Geofence
@@ -27,17 +28,27 @@ class GeofenceManager(private val context: Context) {
     }
 
     fun sync(stores: List<Store>) {
-        if (!hasLocationPermission()) return
+        if (!hasLocationPermission()) {
+            Log.d(TAG, "Skipping geofence sync: no location permission")
+            return
+        }
 
         val validStores = stores.filter { store ->
             store.latitude != 0.0 && store.longitude != 0.0 && store.radius > 0f
         }
+        Log.d(TAG, "Syncing ${validStores.size}/${stores.size} valid store(s)")
 
         // Remove old geofences first, then re-register only the valid ones (idempotent)
-        client.removeGeofences(geofencePendingIntent).addOnCompleteListener {
+        client.removeGeofences(geofencePendingIntent).addOnCompleteListener { removeTask ->
+            Log.d(TAG, "Old geofences removed (success=${removeTask.isSuccessful})")
             if (validStores.isEmpty()) return@addOnCompleteListener
 
             val geofences = validStores.map { store ->
+                Log.d(
+                    TAG,
+                    "Registering store=${store.name} id=${store.id} " +
+                        "lat=${store.latitude} lng=${store.longitude} radius=${store.radius}"
+                )
                 Geofence.Builder()
                     .setRequestId(store.id.toString())
                     .setCircularRegion(
@@ -56,6 +67,12 @@ class GeofenceManager(private val context: Context) {
                 .build()
 
             client.addGeofences(request, geofencePendingIntent)
+                .addOnSuccessListener {
+                    Log.d(TAG, "Registered ${geofences.size} geofence(s)")
+                }
+                .addOnFailureListener { e ->
+                    Log.e(TAG, "Failed to register geofences", e)
+                }
         }
     }
 
@@ -70,6 +87,7 @@ class GeofenceManager(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
 
     companion object {
+        private const val TAG = "GeofenceDebug"
         private const val MIN_RADIUS_METERS = 100f
     }
 }

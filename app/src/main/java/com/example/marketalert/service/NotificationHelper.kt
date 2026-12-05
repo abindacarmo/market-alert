@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -18,6 +19,7 @@ import com.example.marketalert.data.Store
 
 object NotificationHelper {
 
+    private const val TAG = "GeofenceDebug"
     const val CHANNEL_ID = "store_geofence_channel"
 
     fun createChannel(context: Context) {
@@ -35,7 +37,10 @@ object NotificationHelper {
     }
 
     fun showStoreReminder(context: Context, store: Store, items: List<ShoppingItem>) {
-        if (!canPostNotifications(context)) return
+        if (!canPostNotifications(context)) {
+            Log.d(TAG, "Skipping notification for ${store.name}: POST_NOTIFICATIONS not granted")
+            return
+        }
 
         val summary = "${items.size} item(s) to buy at ${store.name}"
         val bigText = items.joinToString("\n") { "• ${it.name}" }
