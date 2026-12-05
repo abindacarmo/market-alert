@@ -1,6 +1,5 @@
 package com.example.marketalert.data
 
-
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -15,6 +14,9 @@ interface ShoppingItemDao {
 
     @Query("SELECT * FROM shopping_items WHERE storeId = :storeId ORDER BY timestamp DESC")
     fun getByStore(storeId: Int): Flow<List<ShoppingItem>>
+
+    @Query("SELECT * FROM shopping_items WHERE storeId = :storeId AND isBought = 0 ORDER BY timestamp DESC")
+    suspend fun getUnboughtByStore(storeId: Int): List<ShoppingItem>
 
     @Query("UPDATE shopping_items SET isBought = NOT isBought WHERE id = :itemId")
     suspend fun toggleBought(itemId: Int)
